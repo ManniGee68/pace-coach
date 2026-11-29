@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v0.4.8';
+  const APP_VERSION = 'v0.4.9';
 
   /* ================= State ================= */
   function freshRun() {
@@ -556,12 +556,35 @@
         maxZoom: 19,
         attribution: '© OpenStreetMap'
       }).addTo(map);
-      var route = L.polyline(latlngs, { color: '#e94560', weight: 4, opacity: 0.95 }).addTo(map);
+      var bounds = L.latLngBounds(latlngs);
 
-      // Kilometer-Markierungen: Haversine-Interpolation entlang der gespeicherten Punkte
+      // Pace-Farbskala: schnellster Split = grün, langsamster = rot (relativ zum Lauf)
+      var splitSecByKm = {};
+      var times = [];
+      (kmSplits || []).forEach(function (s) {
+        if (s && s.timeSeconds > 0) { splitSecByKm[s.km] = s.timeSeconds; times.push(s.timeSeconds); }
+      });
+      var loSec = times.length ? Math.min.apply(null, times) : 0;
+      var hiSec = times.length ? Math.max.apply(null, times) : 0;
+      if (hiSec - loSec < 20) hiSec = loSec + 20; // Mindestspanne, damit kleine Unterschiede nicht übertrieben werden
+      function paceColor(sec) {
+        if (!sec) return '#8d99ae'; // unvollständiger Rest-Kilometer: neutral grau
+        var t = Math.max(0, Math.min(1, (sec - loSec) / (hiSec - loSec)));
+        return 'hsl(' + Math.round(120 * (1 - t)) + ',85%,42%)';
+      }
+      function drawSeg(pts, km) {
+        if (pts.length < 2) return;
+        var sec = km ? splitSecByKm[km] : null;
+        L.polyline(pts, { color: '#fff', weight: 8, opacity: 0.75, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+        var line = L.polyline(pts, { color: paceColor(sec), weight: 5, opacity: 1, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+        if (km && sec) line.bindTooltip(km + ' km — ' + Fmt.pace(sec) + '/km', { sticky: true });
+      }
+
+      // Kilometer-Abschnitte: Haversine-Interpolation entlang der gespeicherten Punkte
       if (typeof Tracker !== 'undefined' && positions.length > 1) {
         var cumKm = 0;
         var nextKm = 1;
+        var cur = [latlngs[0]];
         for (var mi = 1; mi < positions.length; mi++) {
           var p0 = positions[mi - 1];
           var p1 = positions[mi];
@@ -573,12 +596,15 @@
               var f = sLen > 0 ? Math.min(1, (km - sStart) / sLen) : 0;
               var mLat = s0.lat + f * (s1.lat - s0.lat);
               var mLon = s0.lon + f * (s1.lon - s0.lon);
+              cur.push([mLat, mLon]);
+              drawSeg(cur, km);
+              cur = [[mLat, mLon]];
               var split = kmSplits && kmSplits.find(function (s) { return s.km === km; });
               var tip = km + ' km' + (split ? ' — ' + Fmt.pace(split.timeSeconds) + '/km' : '');
               L.marker([mLat, mLon], {
                 icon: L.divIcon({
                   className: '',
-                  html: '<div style="background:#f4a261;color:#fff;border-radius:50%;' +
+                  html: '<div style="background:#264653;color:#fff;border-radius:50%;' +
                         'width:22px;height:22px;line-height:22px;text-align:center;' +
                         'font-size:11px;font-weight:bold;border:2px solid #fff;' +
                         'box-shadow:0 1px 4px rgba(0,0,0,.5);">' + km + '</div>',
@@ -589,14 +615,35 @@
             })(nextKm, p0, p1, segLen, segStart);
             nextKm++;
           }
+          cur.push([p1.lat, p1.lon]);
         }
+        drawSeg(cur, null); // Rest nach dem letzten vollen Kilometer
+      } else {
+        L.polyline(latlngs, { color: '#e94560', weight: 4, opacity: 0.95 }).addTo(map);
+      }
+
+      // Legende (nur bei mind. 2 Splits)
+      if (times.length > 1) {
+        var legend = L.control({ position: 'bottomleft' });
+        legend.onAdd = function () {
+          var d = L.DomUtil.create('div');
+          d.style.cssText = 'background:rgba(255,255,255,.9);padding:4px 8px;border-radius:6px;' +
+            'font-size:11px;color:#222;box-shadow:0 1px 4px rgba(0,0,0,.4);';
+          d.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px;">' +
+            '<span>' + Fmt.pace(loSec) + '</span><span>' + Fmt.pace(hiSec) + '</span></div>' +
+            '<div style="height:6px;width:90px;border-radius:3px;' +
+            'background:linear-gradient(90deg,hsl(120,85%,42%),hsl(60,85%,42%),hsl(0,85%,42%));"></div>' +
+            '<div style="display:flex;justify-content:space-between;"><span>schnell</span><span>langsam</span></div>';
+          return d;
+        };
+        legend.addTo(map);
       }
 
       L.circleMarker(latlngs[0], { radius: 9, color: '#fff', fillColor: '#4ecca3', fillOpacity: 1, weight: 2 })
         .bindTooltip('Start', { permanent: false }).addTo(map);
       L.circleMarker(latlngs[latlngs.length - 1], { radius: 9, color: '#fff', fillColor: '#e94560', fillOpacity: 1, weight: 2 })
         .bindTooltip('Ziel', { permanent: false }).addTo(map);
-      map.fitBounds(route.getBounds(), { padding: [28, 28] });
+      map.fitBounds(bounds, { padding: [28, 28] });
     } catch (e) {
       el.innerHTML = '<div class="muted center" style="padding:20px">Karte nicht verfügbar</div>';
     }
