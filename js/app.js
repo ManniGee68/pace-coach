@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v0.4.7';
+  const APP_VERSION = 'v0.4.8';
 
   /* ================= State ================= */
   function freshRun() {

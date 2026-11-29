@@ -38,6 +38,17 @@
     return s + ' Kilometer';
   }
 
+  /* Audio-Session auf 'ambient' setzen: Ansagen werden über laufende Musik gelegt,
+     statt sie zu unterbrechen (Safari/iOS Audio Session API, 16.4+). */
+  function setMixAudio() {
+    try {
+      if (global.navigator && global.navigator.audioSession) {
+        global.navigator.audioSession.type = 'ambient';
+      }
+    } catch (e) { /* ignorieren */ }
+  }
+  setMixAudio();
+
   let cachedVoice = null;
   function pickVoice() {
     if (!synth) return null;
@@ -62,6 +73,7 @@
     /** Muss innerhalb eines Klicks aufgerufen werden (iOS/Safari verlangt eine Nutzer-Geste). */
     unlock() {
       if (!this.isSupported()) return;
+      setMixAudio();
       try {
         const u = new SpeechSynthesisUtterance(' ');
         u.volume = 0;
@@ -72,6 +84,7 @@
 
     speak(text) {
       if (!this.enabled || !this.isSupported() || !text) return;
+      setMixAudio();
       try {
         const u = new SpeechSynthesisUtterance(text);
         u.lang = LANG;
