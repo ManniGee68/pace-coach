@@ -50,6 +50,13 @@
   setMixAudio();
 
 
+  /* Während einer Ansage 'transient' (iOS: andere Audioquellen werden kurz leiser),
+     danach zurück auf 'ambient' (mischt, ohne zu senken). */
+  function setSessionType(type) {
+    try { if (global.navigator && global.navigator.audioSession) global.navigator.audioSession.type = type; }
+    catch (e) { /* ignorieren */ }
+  }
+
   /* ================= Clip-Engine (vorab gerenderte Sprach-Clips) =================
      iOS-Safari-Sprachausgabe (speechSynthesis) belegt eine exklusive Audio-Session und
      würgt laufende Musik ab. Normale Web-Audio-Wiedergabe mit audioSession 'ambient'
@@ -119,6 +126,7 @@
       const resume = c.state === 'running' ? Promise.resolve() : Promise.resolve(c.resume());
       return resume.then(function () {
         if (myEpoch !== epoch) return;
+        setSessionType('transient');
         let t = c.currentTime + 0.05;
         let lastSrc = null;
         const mine = [];
@@ -133,12 +141,16 @@
           lastSrc = src;
         });
         return new Promise(function (resolve) {
-          if (!lastSrc) { resolve(); return; }
-          lastSrc.onended = function () {
+          let done = false;
+          const finish = function () {
+            if (done) return; done = true;
             activeSources = activeSources.filter(function (s) { return mine.indexOf(s) < 0; });
+            setTimeout(function () { if (pending <= 1) setSessionType('ambient'); }, 150);   // Musik wieder voll laut
             resolve();
           };
-          setTimeout(resolve, Math.max(0, (t - c.currentTime) * 1000) + 400);   // Sicherheitsnetz
+          if (!lastSrc) { finish(); return; }
+          lastSrc.onended = finish;
+          setTimeout(finish, Math.max(0, (t - c.currentTime) * 1000) + 400);   // Sicherheitsnetz
         });
       });
     });
@@ -294,6 +306,7 @@
       chain = Promise.resolve();
       activeSources.forEach(function (s) { try { s.stop(); } catch (e) { /* */ } });
       activeSources = [];
+      setSessionType('ambient');
       if (synth) { try { synth.cancel(); } catch (e) { /* */ } }
     },
 
