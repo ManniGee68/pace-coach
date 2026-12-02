@@ -1,0 +1,28 @@
+{
+  "id": "plan-2026-12-03",
+  "name": "Easy + Strides Do 3. Dez",
+  "createdAt": "2026-12-02",
+  "segments": [
+    {
+      "id": "seg-1",
+      "name": "Warm-Up",
+      "distance": 1,
+      "targetPaceMin": 6,
+      "targetPaceSec": 20
+    },
+    {
+      "id": "seg-2",
+      "name": "Easy Run 29 min",
+      "distance": 4.7,
+      "targetPaceMin": 6,
+      "targetPaceSec": 5
+    },
+    {
+      "id": "seg-3",
+      "name": "Strides 4×80m",
+      "distance": 0.3,
+      "targetPaceMin": 4,
+      "targetPaceSec": 45
+    }
+  ]
+}
