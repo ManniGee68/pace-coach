@@ -161,6 +161,16 @@
 
   /** keys: Array von Clip-Keys (oder null, wenn nicht zusammensetzbar). text: Fallback-Text. */
   function say(keys, text) {
+    if (manifestState === 'idle' || manifestState === 'loading') {   // Manifest lädt noch → warten statt TTS
+      loadManifest();
+      let tries = 0;
+      const wait = function () {
+        if (manifestState === 'ready' || manifestState === 'failed' || tries++ > 40) { say(keys, text); }
+        else setTimeout(wait, 100);
+      };
+      wait();
+      return;
+    }
     if (clipsAvailable() && keys && keys.length && keys.every(hasKey)) {
       const myEpoch = epoch;
       pending++;
@@ -294,6 +304,11 @@
       const text = planName + ' gestartet. Segment 1: ' + segment.name + ', ' + dist + ' bei ' + pace + '.';
       say(cat(phraseKeys(planName), ['gestartet', 'segment', 'n1'], phraseKeys(segment.name),
               kmKeys(segment.distance), ['bei'], paceKeys(Fmt.segPaceSec(segment))), text);
+    },
+
+    onGpsReady() {
+      if (!this.enabled) return;
+      say(phraseKeys('Los geht’s.'), 'Los geht’s.');
     },
 
     onKm(km, splitSec, totalSec, avgPaceSec) {

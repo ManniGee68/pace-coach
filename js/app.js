@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v0.5.0';
+  const APP_VERSION = 'v0.5.1';
 
   /* ================= State ================= */
   function freshRun() {
@@ -378,6 +378,7 @@
       return;
     }
     Voice.unlock(); // innerhalb der Klick-Geste (iOS)
+    Voice.onStart(plan.name, plan.segments[0]); // Startansage sofort beim Tippen (nicht erst nach GPS-Fix)
 
     const run = freshRun();
     run.active = true;
@@ -394,7 +395,7 @@
     const ok = Tracker.start(run, plan, {
       onFirstFix: function () {
         setRunStatus('');
-        Voice.onStart(plan.name, plan.segments[0]);
+        Voice.onGpsReady();
       },
       onPositionUpdate: function () { updateRunUI(); },
       onTick: function () { updateRunUI(); },
