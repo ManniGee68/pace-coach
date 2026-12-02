@@ -5,8 +5,15 @@
   "segments": [
     {
       "id": "seg-1",
-      "name": "Easy Run 40 min",
-      "distance": 6.6,
+      "name": "Warm-Up",
+      "distance": 1,
+      "targetPaceMin": 6,
+      "targetPaceSec": 20
+    },
+    {
+      "id": "seg-2",
+      "name": "Easy Run 33 min",
+      "distance": 5.6,
       "targetPaceMin": 6,
       "targetPaceSec": 5
     }
