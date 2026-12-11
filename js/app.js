@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = 'v0.5.3';
+  const APP_VERSION = 'v0.5.4';
 
   /* ================= State ================= */
   function freshRun() {
@@ -405,6 +405,7 @@
         Voice.onKm(km, splitSec, total, total / km);
       },
       onPaceAlert: function (deltaSec) { Voice.onPaceWarning(deltaSec); },
+      onHalfway: function (deltaSec) { Voice.onHalfway(deltaSec); },
       onSegmentChange: function (idx) {
         const prev = plan.segments[idx - 1];
         const next = plan.segments[idx];

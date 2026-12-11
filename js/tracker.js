@@ -5,6 +5,7 @@
  *   onKmReached(km, splitSec)
  *   onPaceAlert(deltaSec)          // > 0 = zu langsam, < 0 = zu schnell
  *   onSegmentChange(segmentIdx)
+ *   onHalfway(deltaSec)            // Halbzeit-Check kurzer, schneller Segmente (Strides); > 0 = zu langsam
  * Zusätzlich (optional): onFirstFix(), onTick(elapsedMs), onError(message), onPlanComplete()
  *
  * Zeitbasis: Die Laufzeit startet beim ersten brauchbaren GPS-Fix (Pausen werden nicht mitgezählt).
@@ -22,6 +23,9 @@
   const PACE_TOLERANCE_SEC = 10;       // ±10 s
   const WARN_COOLDOWN_MS = 60000;      // 60 s zwischen Warnungen
   const NO_WARN_FIRST_KM = 0.2;        // keine Warnung in den ersten 200 m eines Segments
+  const HALFWAY_MAX_SEG_KM = 0.2;      // Halbzeit-Check nur für kurze Segmente (<= 200 m) ...
+  const HALFWAY_MAX_PACE_SEC = 360;    // ... mit Zieltempo schneller als 6:00 (Strides, nicht die Trabpause)
+  const HALFWAY_TOLERANCE_SEC = 8;     // ab ±8 s Abweichung wird gewarnt
   const MAX_ACCURACY_M = 40;           // schlechtere Fixes werden verworfen
   const MIN_STEP_KM = 0.003;           // Mini-Bewegungen (GPS-Rauschen) ignorieren
   const MAX_SPEED_MS = 12;             // > 43 km/h = Ausreißer
@@ -57,6 +61,7 @@
   let lastPoint = null;       // letzter akzeptierter Punkt {lat, lon, t, distKm}
   let lastAcceptedAt = 0;     // elapsed ms des letzten akzeptierten Punkts
   let segBounds = [];         // kumulative Segmentenden in km
+  let halfwayDoneIdx = -1;    // Segment, für das der Halbzeit-Check schon lief
   let segStats = [];          // [{startMs, startKm, endMs, endKm}]
   let lastKmMs = 0;
   let planCompleteFired = false;
@@ -197,6 +202,27 @@
       emit('onSegmentChange', run.currentSegmentIdx);
     }
 
+    // --- Halbzeit-Check (Strides): Tempo der ersten Segmenthälfte gegen Ziel ---
+    (function () {
+      const idx = run.currentSegmentIdx;
+      if (halfwayDoneIdx === idx) return;
+      const seg = plan.segments[idx];
+      const segKm = Number(seg && seg.distance) || 0;
+      const target = segTarget(idx);
+      if (!seg || segKm <= 0 || segKm > HALFWAY_MAX_SEG_KM || !target || target >= HALFWAY_MAX_PACE_SEC) return;
+      const startKm = idx > 0 ? segBounds[idx - 1] : 0;
+      const halfKm = startKm + segKm / 2;
+      if (newDist < halfKm) return;
+      halfwayDoneIdx = idx;
+      const stat = segStats[idx];
+      if (!stat) return;
+      const halfMs = interpolateTime(prev, newDist, t, halfKm);
+      const dur = (halfMs - stat.startMs) / 1000;
+      if (dur <= 0) return;
+      const pace = dur / (segKm / 2);                 // s/km über die erste Hälfte
+      emit('onHalfway', Math.round(pace - target));
+    })();
+
     // --- Pace ---
     run.currentPaceSec = computePace();
     emit('onPositionUpdate', newDist, run.currentPaceSec, t);
@@ -304,6 +330,7 @@
       planCompleteFired = false;
       lastError = null;
       segStats = [];
+      halfwayDoneIdx = -1;
       segBounds = [];
       let acc = 0;
       plan.segments.forEach(function (s) { acc += Number(s.distance) || 0; segBounds.push(acc); });

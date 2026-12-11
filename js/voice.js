@@ -284,7 +284,7 @@
           if (manifestState === 'ready') {
             preload(nums.concat(['kilometer', 'meter', 'minute', 'minuten', 'sekunde', 'sekunden', 'eine', 'ein', 'komma', 'bei',
               'letzter_split', 'gesamtzeit', 'schnitt', 'du_bist', 'zu_langsam', 'zu_schnell', 'gestartet', 'segment',
-              'abgeschlossen', 'jetzt']));
+              'abgeschlossen', 'jetzt', 'haelfte', 'tempo_passt', 'meter']));
           } else if (manifestState === 'loading' || manifestState === 'idle') setTimeout(check, 200);
         };
         check();
@@ -349,11 +349,21 @@
       say(cat(['du_bist'], unitKeys(d, 'sekunde', 'sekunden'), [deltaSec > 0 ? 'zu_langsam' : 'zu_schnell']), text);
     },
 
+    /** Halbzeit eines Strides: Abweichung des Tempos der ersten Hälfte vom Ziel (s/km, > 0 = zu langsam) */
+    onHalfway(deltaSec) {
+      if (!this.enabled) return;
+      const d = Math.round(Math.abs(deltaSec));
+      if (d < 8) { say(['haelfte', 'tempo_passt'], 'Hälfte. Tempo passt.'); return; }
+      const word = d === 1 ? 'Sekunde' : 'Sekunden';
+      const text = 'Hälfte. Du bist ' + d + ' ' + word + (deltaSec > 0 ? ' zu langsam.' : ' zu schnell.');
+      say(cat(['haelfte', 'du_bist'], unitKeys(d, 'sekunde', 'sekunden'), [deltaSec > 0 ? 'zu_langsam' : 'zu_schnell']), text);
+    },
+
     onSegmentChange(oldName, newName, distKm, paceStr) {
       if (!this.enabled) return;
       const text = oldName + ' abgeschlossen. Jetzt: ' + newName + ' — ' + kmSpeech(distKm) +
         ' bei ' + formatPaceSpeech(toPaceSec(paceStr)) + '.';
-      say(cat(phraseKeys(oldName), ['abgeschlossen', 'jetzt'], phraseKeys(newName),
+      say(cat(phraseKeys(oldName), ['abgeschlossen', 'jetzt', 'haelfte', 'tempo_passt', 'meter'], phraseKeys(newName),
               kmKeys(distKm), ['bei'], paceKeys(toPaceSec(paceStr))), text);
     },
 
