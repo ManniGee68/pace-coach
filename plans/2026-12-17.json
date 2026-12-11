@@ -19,49 +19,49 @@
     },
     {
       "id": "seg-3",
-      "name": "Stride 1 — 80m",
+      "name": "Stride 1",
       "distance": 0.08,
       "targetPaceMin": 4,
       "targetPaceSec": 45
     },
     {
       "id": "seg-4",
-      "name": "Trabpause 80m",
+      "name": "Trabpause",
       "distance": 0.08,
       "targetPaceMin": 7,
       "targetPaceSec": 0
     },
     {
       "id": "seg-5",
-      "name": "Stride 2 — 80m",
+      "name": "Stride 2",
       "distance": 0.08,
       "targetPaceMin": 4,
       "targetPaceSec": 45
     },
     {
       "id": "seg-6",
-      "name": "Trabpause 80m",
+      "name": "Trabpause",
       "distance": 0.08,
       "targetPaceMin": 7,
       "targetPaceSec": 0
     },
     {
       "id": "seg-7",
-      "name": "Stride 3 — 80m",
+      "name": "Stride 3",
       "distance": 0.08,
       "targetPaceMin": 4,
       "targetPaceSec": 45
     },
     {
       "id": "seg-8",
-      "name": "Trabpause 80m",
+      "name": "Trabpause",
       "distance": 0.08,
       "targetPaceMin": 7,
       "targetPaceSec": 0
     },
     {
       "id": "seg-9",
-      "name": "Stride 4 — 80m",
+      "name": "Stride 4",
       "distance": 0.08,
       "targetPaceMin": 4,
       "targetPaceSec": 45
