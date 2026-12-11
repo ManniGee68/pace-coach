@@ -34,6 +34,7 @@
   }
 
   function kmSpeech(km) {
+    if ((Number(km) || 0) > 0 && Number(km) < 1) return Math.round(Number(km) * 1000) + ' Meter';   // unter 1 km: in Metern ansagen
     let s = (Math.round((Number(km) || 0) * 100) / 100).toString().replace('.', ',');
     return s + ' Kilometer';
   }
@@ -226,6 +227,10 @@
     return m === 0 ? hk : cat(hk, unitKeys(m, 'minute', 'minuten'));
   }
   function kmKeys(km) {
+    if ((Number(km) || 0) > 0 && Number(km) < 1) {            // unter 1 km: "80 Meter"
+      const m = Math.round(Number(km) * 1000);
+      return m <= 99 ? cat(numKeys(m), ['meter']) : null;     // sonst TTS-Fallback
+    }
     const v = Math.round((Number(km) || 0) * 100) / 100;
     const parts = v.toString().split('.');
     let k = numKeys(parseInt(parts[0], 10));
@@ -277,7 +282,7 @@
         for (let i = 0; i <= 30; i++) nums.push('n' + i);
         const check = function () {
           if (manifestState === 'ready') {
-            preload(nums.concat(['kilometer', 'minute', 'minuten', 'sekunde', 'sekunden', 'eine', 'ein', 'komma', 'bei',
+            preload(nums.concat(['kilometer', 'meter', 'minute', 'minuten', 'sekunde', 'sekunden', 'eine', 'ein', 'komma', 'bei',
               'letzter_split', 'gesamtzeit', 'schnitt', 'du_bist', 'zu_langsam', 'zu_schnell', 'gestartet', 'segment',
               'abgeschlossen', 'jetzt']));
           } else if (manifestState === 'loading' || manifestState === 'idle') setTimeout(check, 200);
