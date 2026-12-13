@@ -1,0 +1,21 @@
+{
+  "id": "plan-2026-12-13",
+  "name": "Langer Easy Lauf So 13. Dez",
+  "createdAt": "2026-12-13",
+  "segments": [
+    {
+      "id": "seg-1",
+      "name": "Warm-Up",
+      "distance": 1,
+      "targetPaceMin": 6,
+      "targetPaceSec": 20
+    },
+    {
+      "id": "seg-2",
+      "name": "Easy Lauf 54 min",
+      "distance": 8.8,
+      "targetPaceMin": 6,
+      "targetPaceSec": 8
+    }
+  ]
+}
